@@ -41,8 +41,10 @@ export const store = {
 
   wasSent: (placeKey: string, night: string, kind: string) =>
     db.query("SELECT 1 FROM sent WHERE place_key = ? AND night = ? AND kind = ?").get(placeKey, night, kind) !== null,
+  sentScore: (placeKey: string, night: string, kind: string) =>
+    db.query<{ score: number }, [string, string, string]>("SELECT score FROM sent WHERE place_key = ? AND night = ? AND kind = ?").get(placeKey, night, kind)?.score ?? null,
   markSent: (placeKey: string, night: string, kind: string, score: number) =>
-    db.run("INSERT OR IGNORE INTO sent (place_key, night, kind, score, sent_at) VALUES (?, ?, ?, ?, ?)", [placeKey, night, kind, score, now()]),
+    db.run("INSERT OR REPLACE INTO sent (place_key, night, kind, score, sent_at) VALUES (?, ?, ?, ?, ?)", [placeKey, night, kind, score, now()]),
   history: () => db.query("SELECT place_key AS placeKey, night, kind, score, sent_at AS sentAt FROM sent ORDER BY sent_at DESC LIMIT 50").all(),
 
   seedOnce(spec: string) {

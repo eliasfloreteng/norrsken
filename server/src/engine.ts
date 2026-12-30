@@ -1,7 +1,8 @@
 import { apnsEnabled, send } from "./apns.ts";
 import { config } from "./config.ts";
 import { scorePlace, type Inputs, type Place, type PlaceForecast } from "./score.ts";
-import { distanceKm } from "./sky.ts";
+import { distanceKm, nightKey } from "./sky.ts";
+import { stormsAhead, type Storm } from "./storms.ts";
 import { fetchClouds, fetchKp, fetchOvation, type CloudHour, type KpPoint, type Ovation } from "./sources.ts";
 import { store } from "./store.ts";
 
@@ -14,13 +15,15 @@ export type Snapshot = {
   ovationAt: string | null;
   kpNow: number | null;
   places: PlaceForecast[];
+  /** Big storms predicted over the next three nights, for the places that could see them. */
+  storms: Storm[];
   errors: string[];
 };
 
 let ovation: Ovation | null = null;
 let kp: KpPoint[] = [];
 let clouds = new Map<string, { at: number; hours: CloudHour[] }>();
-let snapshot: Snapshot = { updatedAt: new Date(0).toISOString(), ovationAt: null, kpNow: null, places: [], errors: [] };
+let snapshot: Snapshot = { updatedAt: new Date(0).toISOString(), ovationAt: null, kpNow: null, places: [], storms: [], errors: [] };
 
 export const latest = () => snapshot;
 
@@ -63,10 +66,12 @@ export function refresh(): Promise<Snapshot> {
       ovationAt: ovation?.forecastAt ?? null,
       kpNow: forecasts[0]?.now.kp ?? null,
       places: forecasts,
+      storms: stormsAhead(kp, places, (p) => clouds.get(cloudKey(p))?.hours ?? null, { minKp: config.stormKp, leadHours: config.stormLeadHours }),
       errors,
     };
     if (errors.length) console.warn("refresh errors", errors);
     await alert(forecasts).catch((e) => console.error("alert failed", e));
+    await alertStorms(snapshot.storms).catch((e) => console.error("storm alert failed", e));
     return snapshot;
   })().finally(() => {
     running = null;
@@ -154,5 +159,40 @@ async function alert(forecasts: PlaceForecast[]) {
     // Only the kind that went out is marked; a "tonight" bumped by a "now" can still never fire later (decide checks "now").
     if (nowOnes && a.kind !== "now") continue;
     store.markSent(a.forecast.place.key, a.forecast.night, a.kind, a.kind === "now" ? a.forecast.now.score : a.forecast.tonight.peak);
+  }
+}
+
+/** The weekday the night ends on, so a storm night reads "natten mot fredag". */
+const morningAfter = (night: string) => new Date(Date.parse(night + "T12:00:00Z") + 86_400_000).toLocaleDateString("sv-SE", { weekday: "long", timeZone: "UTC" });
+
+/** "i natt" for the night we're in or about to start, else "natten mot <weekday>", counted in Stockholm's nights. */
+export function whenText(night: string, nowMs = Date.now()): string {
+  return night <= nightKey(new Date(nowMs), 18) ? "i natt" : `natten mot ${morningAfter(night)}`;
+}
+
+export function composeStorm(s: Storm, upgraded: boolean, nowMs = Date.now()): { title: string; body: string } {
+  const kp = s.kpMax.toFixed(1).replace(".", ",").replace(",0", "");
+  const names = s.places.map((p) => p.name);
+  const where = names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} och ${names.at(-1)}`;
+  const withCloud = s.places.filter((p) => p.cloud !== null);
+  const clouds = withCloud.length
+    ? `Molnprognos: ${withCloud.map((p) => `${p.name} ${p.cloud} %`).join(", ")}.`
+    : "Molnprognosen når inte så långt än.";
+  return {
+    title: `${upgraded ? "Starkare: " : ""}Norrskensstorm ${whenText(s.night, nowMs)}`,
+    body: `Kp ${kp} (G${s.g}) väntas ${clock(s.from)}–${clock(s.to)}. Kan synas från ${where}. ${clouds}`,
+  };
+}
+
+/** One heads-up per storm night, and one more if the forecast is raised by a whole Kp step. */
+async function alertStorms(storms: Storm[]) {
+  for (const s of storms) {
+    if (s.places.length === 0) continue;
+    const sent = store.sentScore("storm", s.night, "ahead");
+    if (sent !== null && s.kpMax < sent + 1) continue;
+    const message = composeStorm(s, sent !== null);
+    const results = await pushAll(message, `norrsken-storm-${s.night}`);
+    console.log("pushed", message.title, results);
+    store.markSent("storm", s.night, "ahead", s.kpMax);
   }
 }

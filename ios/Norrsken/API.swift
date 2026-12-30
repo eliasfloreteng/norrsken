@@ -5,7 +5,21 @@ struct Snapshot: Codable {
     var ovationAt: String?
     var kpNow: Double?
     var places: [PlaceForecast]
+    /// Optional so a snapshot cached by an older build still decodes.
+    var storms: [Storm]?
     var errors: [String]
+}
+
+struct Storm: Codable, Hashable, Identifiable {
+    struct Spot: Codable, Hashable { var key: String; var name: String; var kpNeeded: Double; var cloud: Int?; var clear: Double? }
+    var night: String
+    var kpMax: Double
+    var g: Int
+    var from: Date
+    var to: Date
+    var places: [Spot]
+
+    var id: String { night }
 }
 
 struct Place: Codable, Hashable {

@@ -37,6 +37,12 @@ struct ContentView: View {
                         Text(error).font(.footnote).foregroundStyle(.orange).listRowBackground(Color.clear)
                     }
                     if let snapshot = model.snapshot {
+                        ForEach(snapshot.storms ?? []) { storm in
+                            StormBanner(storm: storm)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                        }
                         ForEach(snapshot.places) { forecast in
                             PlaceCard(forecast: forecast)
                                 .listRowBackground(Color.clear)
@@ -215,4 +221,51 @@ struct Footer: View {
         .foregroundStyle(Theme.dim)
         .padding(.top, 8)
     }
+}
+
+/// A big storm predicted for a coming night, shown above the places whatever tonight looks like.
+struct StormBanner: View {
+    let storm: Storm
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "sparkles")
+                .font(.title2)
+                .foregroundStyle(Theme.aurora)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Storm \(when) · G\(storm.g)").font(.headline)
+                Text("Kp \(Fmt.kp(storm.kpMax)) väntas \(Fmt.time(storm.from))–\(Fmt.time(storm.to))")
+                    .font(.subheadline).monospacedDigit()
+                Text(spots).font(.footnote).foregroundStyle(Theme.dim)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(Theme.aurora.opacity(0.10), in: .rect(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.aurora.opacity(0.5)))
+    }
+
+    /// Same wording as the push: "i natt" or "natten mot fredag".
+    private var when: String {
+        guard let night = Self.nightFormat.date(from: storm.night) else { return storm.night }
+        if night <= Date() { return "i natt" }
+        return "natten mot " + Self.weekday.string(from: night.addingTimeInterval(86_400))
+    }
+
+    private var spots: String {
+        storm.places.map { p in p.cloud.map { "\(p.name) (\($0) % moln)" } ?? p.name }.joined(separator: ", ")
+    }
+
+    private static let nightFormat: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    private static let weekday: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "sv_SE")
+        f.dateFormat = "EEEE"
+        return f
+    }()
 }

@@ -17,6 +17,12 @@ At 50 % it sends one "now" push per place per night, and one "tonight" heads-up 
 the forecast for later that night crosses 50 %. Several places alerting at once share
 one push.
 
+Big events get a heads-up up to three days ahead: when NOAA's Kp forecast predicts Kp ≥ 6
+(G2, `STORM_KP`) during dark hours at places far enough north to see it at that Kp, one
+"Norrskensstorm natten mot fredag" push goes out per night, whatever the clouds, with the
+cloud forecast once Open-Meteo reaches that far. If the forecast is raised by a whole Kp
+step it sends one more. The app shows the same storms as banners above the places.
+
 | Path | What |
 | --- | --- |
 | `server/` | The scoring service and API (Bun, no dependencies, SQLite). |
