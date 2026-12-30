@@ -10,8 +10,18 @@ enum Theme {
 enum Fmt {
     static func pct(_ x: Double) -> String { "\(Int((x * 100).rounded())) %" }
     static func kp(_ x: Double?) -> String { x.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "–" }
-    static func hour(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted))) }
-    static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)) }
+    // Fixed patterns: the .dateTime style with amPM: .omitted renders empty on this iOS.
+    private static let hourFormat = formatter("HH")
+    private static let timeFormat = formatter("HH:mm")
+    static func hour(_ d: Date) -> String { hourFormat.string(from: d) }
+    static func time(_ d: Date) -> String { timeFormat.string(from: d) }
+
+    private static func formatter(_ pattern: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "sv_SE")
+        f.dateFormat = pattern
+        return f
+    }
 }
 
 struct ContentView: View {
@@ -91,7 +101,7 @@ struct PlaceCard: View {
                         .font(.system(size: 40, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(color(headline))
-                    Text(isDarkNow ? "just nu" : "bäst i natt").font(.caption).foregroundStyle(Theme.dim)
+                    Text(isDarkNow && forecast.now.score >= forecast.tonight.peak ? "just nu" : "bäst i natt").font(.caption).foregroundStyle(Theme.dim)
                 }
             }
 
@@ -174,18 +184,18 @@ struct HourStrip: View {
                             RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.04 + 0.10 * Double(h.cloud ?? 0) / 100))
                             RoundedRectangle(cornerRadius: 2)
                                 .fill(Theme.aurora.opacity(0.35 + 0.65 * h.score))
-                                .frame(height: max(2, 44 * h.score))
+                                .frame(height: h.score < 0.01 ? 0 : max(3, 44 * h.score))
                         }
                         .frame(height: 44)
                     }
                 }
                 HStack(spacing: 3) {
                     ForEach(Array(hours.enumerated()), id: \.element.id) { i, h in
-                        Text(i % 3 == 0 ? Fmt.hour(h.t) : "")
-                            .font(.system(size: 9)).foregroundStyle(Theme.dim)
-                            .frame(maxWidth: .infinity)
-                            .fixedSize()
-                            .frame(maxWidth: .infinity)
+                        Color.clear
+                            .frame(maxWidth: .infinity, maxHeight: 12)
+                            .overlay(alignment: .leading) {
+                                if i % 3 == 0 { Text(Fmt.hour(h.t)).font(.system(size: 10)).foregroundStyle(Theme.dim).fixedSize() }
+                            }
                     }
                 }
             }
