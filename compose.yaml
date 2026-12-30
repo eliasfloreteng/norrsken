@@ -1,0 +1,21 @@
+# The Pi checks this repo out as /opt/stacks/norrsken; the host-only
+# compose.override.yaml adds the Traefik route.
+services:
+  norrsken:
+    build:
+      context: ./server
+    restart: unless-stopped
+    # tini as PID 1: bun doesn't reap the exited healthcheck processes.
+    init: true
+    mem_limit: 192m
+    ports:
+      - "3000:3000"
+    env_file:
+      # AUTH_TOKENS, SEED_PLACES and the APNS_* settings. Untracked: this repo is public.
+      - path: .env
+        required: false
+    volumes:
+      # Runs as uid 1000 (bun): `mkdir -p data && chown 1000:1000 data` before the first up.
+      - ./data:/app/data
+      # APNs signing key (.p8), read-only.
+      - ./secrets:/app/secrets:ro

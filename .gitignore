@@ -1,0 +1,14 @@
+node_modules/
+data/
+.env
+compose.override.yaml
+.DS_Store
+*.log
+CLAUDE.local.md
+secrets/
+*.p8
+ios/Secrets.xcconfig
+ios/*.xcodeproj/
+ios/build*/
+DerivedData/
+xcuserdata/

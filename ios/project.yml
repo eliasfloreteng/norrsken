@@ -1,0 +1,53 @@
+name: Norrsken
+options:
+  bundleIdPrefix: se.floreteng
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+configFiles:
+  Debug: Base.xcconfig
+  Release: Base.xcconfig
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: XQ9HKBVB36
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1"
+
+targets:
+  Norrsken:
+    type: application
+    platform: iOS
+    sources:
+      - path: Norrsken
+    entitlements:
+      path: Norrsken/Norrsken.entitlements
+      properties:
+        # Xcode/ad hoc installs are development builds; TestFlight swaps in production.
+        aps-environment: development
+        com.apple.developer.usernotifications.time-sensitive: true
+    info:
+      path: Norrsken/Info.plist
+      properties:
+        CFBundleDisplayName: Norrsken
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIUserInterfaceStyle: Dark
+        NorrskenHost: $(NORRSKEN_HOST)
+        NorrskenToken: $(NORRSKEN_TOKEN)
+        NSLocationWhenInUseUsageDescription: Norrsken räknar ut chansen att se norrsken där du är.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Med Tillåt alltid kan Norrsken varna för norrsken där du är, även när appen är stängd.
+        UIBackgroundModes:
+          - remote-notification
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.floreteng.Norrsken
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

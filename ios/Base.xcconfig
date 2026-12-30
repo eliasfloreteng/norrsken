@@ -1,0 +1,5 @@
+// Server address and bearer token. The real values live in the untracked
+// Secrets.xcconfig (copy Secrets.example.xcconfig); this repo is public.
+NORRSKEN_HOST = norrsken.eliasf.se
+NORRSKEN_TOKEN =
+#include? "Secrets.xcconfig"
