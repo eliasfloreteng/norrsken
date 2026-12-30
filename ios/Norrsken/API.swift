@@ -148,7 +148,10 @@ enum API {
         _ = try await request("POST", "/v1/devices", body: ["token": token, "environment": environment])
     }
 
-    static func testPush() async throws {
-        _ = try await request("POST", "/v1/test-push")
+    struct PushResult: Decodable { var ok: Bool; var reason: String? }
+    struct TestPushResponse: Decodable { var results: [PushResult] }
+
+    static func testPush() async throws -> TestPushResponse {
+        try decoder.decode(TestPushResponse.self, from: try await request("POST", "/v1/test-push"))
     }
 }

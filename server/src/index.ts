@@ -83,7 +83,10 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
       const f = snap.places[0];
       if (!f) return bad("no places yet");
       const message = compose([{ kind: "now", forecast: f }]);
-      return json({ message: { ...message, title: `Test: ${message.title}` }, results: await pushAll({ ...message, title: `Test: ${message.title}` }) });
+      const test = { ...message, title: `Test: ${message.title}` };
+      const results = await pushAll(test);
+      console.log("test push", results);
+      return json({ message: test, results });
     }),
   },
 };

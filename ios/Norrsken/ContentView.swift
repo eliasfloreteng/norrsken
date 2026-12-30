@@ -33,6 +33,9 @@ struct ContentView: View {
             ZStack {
                 Theme.sky.ignoresSafeArea()
                 List {
+                    if let notice = model.notice {
+                        Text(notice).font(.footnote).foregroundStyle(Theme.aurora).listRowBackground(Color.clear)
+                    }
                     if let error = model.error {
                         Text(error).font(.footnote).foregroundStyle(.orange).listRowBackground(Color.clear)
                     }
